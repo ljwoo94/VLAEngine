@@ -1,0 +1,16 @@
+# VLAEngine — Echo policy configuration (for testing)
+#
+# Start the server:
+#   uv run python main.py --config configs/echo.yaml
+
+server:
+  host: "0.0.0.0"
+  port: 8010
+
+policy:
+  policy_type: echo
+  model_path: ""
+  device: cpu
+  extra:
+    action_dim: 10
+    action_horizon: 10

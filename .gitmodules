@@ -1,0 +1,9 @@
+[submodule "references/X-VLA"]
+	path = references/X-VLA
+	url = https://github.com/2toinf/X-VLA.git
+[submodule "references/Isaac-GR00T"]
+	path = references/Isaac-GR00T
+	url = https://github.com/NVIDIA/Isaac-GR00T.git
+[submodule "references/openpi"]
+	path = references/openpi
+	url = https://github.com/Physical-Intelligence/openpi.git
