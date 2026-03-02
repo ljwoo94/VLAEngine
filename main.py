@@ -53,10 +53,27 @@ def cli() -> None:
     import vlaengine.policies  # noqa: F401 — triggers auto-registration
 
     # ------------------------------------------------------------------
-    # 3. Create policy via registry
+    # 2b. Lazy-load policy module if not yet registered
     # ------------------------------------------------------------------
     from vlaengine.policy import PolicyRegistry
 
+    if policy_config.policy_type not in PolicyRegistry.available():
+        import importlib
+
+        mod_name = f"vlaengine.policies.{policy_config.policy_type}"
+        try:
+            importlib.import_module(mod_name)
+            logger.info("Lazy-loaded policy module: %s", mod_name)
+        except ImportError as e:
+            logger.warning(
+                "Could not lazy-load policy '%s': %s",
+                policy_config.policy_type,
+                e,
+            )
+
+    # ------------------------------------------------------------------
+    # 3. Create policy via registry
+    # ------------------------------------------------------------------
     policy = PolicyRegistry.create(policy_config)
     logger.info("Available policies: %s", PolicyRegistry.available())
 

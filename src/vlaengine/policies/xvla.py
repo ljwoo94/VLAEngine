@@ -1,25 +1,27 @@
-"""X-VLA policy adapter (interface-only stub).
+"""X-VLA policy adapter.
 
-This module defines the adapter that wraps the X-VLA model behind
-:class:`PolicyProtocol`.  The actual model loading requires the
-``xvla`` package to be installed; without it, importing this module
-will register the policy but instantiation will fail with a clear error.
+Wraps the X-VLA model (``PreTrainedModel`` subclass) behind
+:class:`PolicyProtocol`.  The model is loaded via HuggingFace-compatible
+``from_pretrained()``, which accepts either a Hub model ID
+(e.g. ``2toINF/X-VLA-Libero``) or a local directory containing
+safetensors + config.
 
 To use::
 
     # In config.yaml:
     policy:
       policy_type: xvla
-      model_path: /path/to/xvla/checkpoint
-      device: cuda
+      model_path: "2toINF/X-VLA-Libero"   # or local path
+      device: mps                          # cuda / mps / cpu / auto
       extra:
-        processor_path: /path/to/processor   # optional
-        lora_path: /path/to/lora             # optional
+        processor_path: ""                 # defaults to model_path
+        lora_path: ""                      # optional LoRA adapter
 """
 
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 import numpy as np
@@ -84,8 +86,20 @@ class XVLAPolicy(PolicyBase):
 
     @staticmethod
     def _resolve_device(device_str: str, torch: Any) -> Any:
+        """Resolve device string to a torch.device.
+
+        Supports 'cuda', 'mps' (Apple Silicon), 'cpu', and 'auto'.
+        With 'auto', selects the best available accelerator:
+        cuda → mps → cpu.
+        """
         if device_str == "auto":
-            return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            if torch.cuda.is_available():
+                return torch.device("cuda")
+            if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+                return torch.device("mps")
+            return torch.device("cpu")
+        if device_str == "mps":
+            return torch.device("mps")
         return torch.device(device_str)
 
     def get_action(self, observation: Observation) -> ActionResult:
@@ -132,6 +146,7 @@ class XVLAPolicy(PolicyBase):
 
         # Inference
         steps = observation.metadata.get("steps", 10)
+        t0 = time.perf_counter()
         with torch.inference_mode():
             action = (
                 self._model.generate_actions(**inputs, steps=steps)
@@ -140,8 +155,13 @@ class XVLAPolicy(PolicyBase):
                 .cpu()
                 .numpy()
             )
+        dt = time.perf_counter() - t0
+        logger.debug("X-VLA inference took %.4fs, action shape: %s", dt, action.shape)
 
-        return ActionResult(action=action)
+        return ActionResult(
+            action=action,
+            info={"policy": "xvla", "inference_time": dt},
+        )
 
     def reset(self) -> None:
         pass  # X-VLA is stateless per-request

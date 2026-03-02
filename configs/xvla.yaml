@@ -1,0 +1,19 @@
+# VLAEngine — X-VLA policy configuration
+#
+# Start the server:
+#   uv run python main.py --config configs/xvla.yaml
+#
+# Apple Silicon (MPS):
+#   PYTORCH_ENABLE_MPS_FALLBACK=1 uv run python main.py --config configs/xvla.yaml
+
+server:
+  host: "0.0.0.0"
+  port: 8010
+
+policy:
+  policy_type: xvla
+  model_path: "2toINF/X-VLA-Libero"   # HF model ID or local safetensors dir
+  device: mps                          # cuda / mps / cpu / auto
+  extra:
+    processor_path: ""                 # empty = use model_path
+    lora_path: ""                      # e.g. "2toINF/X-VLA-libero-spatial-peft"
